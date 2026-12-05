@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autonomous SWE Agent — Profile & Telemetry</title>
+<style>
+  :root{
+    --bg:#07090f;
+    --glass:rgba(255,255,255,0.055);
+    --glass-strong:rgba(255,255,255,0.09);
+    --stroke:rgba(255,255,255,0.12);
+    --stroke-soft:rgba(255,255,255,0.07);
+    --text:#eef2ff;
+    --muted:#9aa3b8;
+    --dim:#6b7488;
+    --cyan:#22d3ee;
+    --violet:#a78bfa;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --pink:#f472b6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    overflow:hidden;
+  }
+
+  /* ---------- Gradient mesh background ---------- */
+  .mesh{
+    position:fixed; inset:0; z-index:0; overflow:hidden;
+    background:
+      radial-gradient(ellipse 60% 50% at 15% 10%, rgba(34,211,238,.16), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 85% 20%, rgba(167,139,250,.18), transparent 60%),
+      radial-gradient(ellipse 50% 55% at 75% 90%, rgba(244,114,182,.12), transparent 60%),
+      radial-gradient(ellipse 45% 45% at 20% 85%, rgba(52,211,153,.10), transparent 60%),
+      #07090f;
+  }
+  .mesh::before,.mesh::after{
+    content:""; position:absolute; border-radius:50%;
+    filter:blur(90px); opacity:.5;
+    animation:drift 18s ease-in-out infinite alternate;
+  }
+  .mesh::before{
+    width:420px;height:420px;left:-80px;top:-60px;
+    background:radial-gradient(circle, rgba(34,211,238,.35), transparent 70%);
+  }
+  .mesh::after{
+    width:480px;height:480px;right:-100px;bottom:-120px;
+    background:radial-gradient(circle, rgba(167,139,250,.35), transparent 70%);
+    animation-delay:-9s;
+  }
+  @keyframes drift{
+    from{transform:translate(0,0) scale(1)}
+    to{transform:translate(40px,30px) scale(1.12)}
+  }
+  .grid-overlay{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 100%);
+  }
+
+  /* ---------- Card ---------- */
+  .card{
+    position:relative; z-index:1;
+    width:900px; height:650px;
+    padding:28px 30px 24px;
+    border-radius:26px;
+    background:linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03) 45%, rgba(255,255,255,.06));
+    backdrop-filter:blur(22px) saturate(140%);
+    -webkit-backdrop-filter:blur(22px) saturate(140%);
+    border:1px solid var(--stroke);
+    box-shadow:
+      0 30px 80px rgba(0,0,0,.55),
+      inset 0 1px 0 rgba(255,255,255,.14);
+    display:flex; flex-direction:column; gap:18px;
+    overflow:hidden;
+  }
+  .card::before{
+    content:""; position:absolute; top:0; left:8%; right:8%; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(34,211,238,.7), rgba(167,139,250,.7), transparent);
+  }
+
+  /* ---------- Header ---------- */
+  .header{display:flex; align-items:center; gap:18px}
+  .avatar-wrap{position:relative; flex-shrink:0}
+  .avatar{
+    width:74px;height:74px;border-radius:22px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#0e7490,#6d28d9);
+    border:1px solid rgba(255,255,255,.25);
+    box-shadow:0 8px 24px rgba(109,40,217,.45), inset 0 1px 0 rgba(255,255,255,.3);
+    font-size:30px;
+  }
+  .avatar svg{width:40px;height:40px}
+  .status-dot{
+    position:absolute; right:-4px; bottom:-4px;
+    width:18px;height:18px;border-radius:50%;
+    background:var(--green);
+    border:3px solid #0b0e17;
+    box-shadow:0 0 0 0 rgba(52,211,153,.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}
+    70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}
+    100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}
+  }
+  .verified{
+    position:absolute; left:-7px; top:-7px;
+    width:26px;height:26px;border-radius:50%;
+    background:linear-gradient(135deg,var(--cyan),#0891b2);
+    border:2px solid #0b0e17;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(34,211,238,.5);
+  }
+  .verified svg{width:13px;height:13px;stroke:#04121a;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  .id-block{flex:1; min-width:0}
+  .name-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .name{font-size:22px; font-weight:700; letter-spacing:-.02em}
+  .tag{
+    font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    padding:4px 10px; border-radius:999px;
+    background:rgba(34,211,238,.12); color:var(--cyan);
+    border:1px solid rgba(34,211,238,.3);
+  }
+  .handle{font-size:13px; color:var(--muted); margin-top:4px}
+  .handle b{color:var(--violet); font-weight:600}
+  .bio{font-size:12.5px; color:var(--dim); margin-top:6px; max-width:420px; line-height:1.45}
+
+  .header-right{text-align:right; flex-shrink:0}
+  .uptime-label{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim)}
+  .uptime{font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  .model{font-size:11px; color:var(--muted); margin-top:4px}
+
+  /* ---------- KPI grid ---------- */
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
+  .kpi{
+    position:relative;
+    border-radius:16px;
+    padding:14px 15px 13px;
+    background:var(--glass);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--stroke-soft);
+    overflow:hidden;
+    transition:transform .25s ease, border-color .25s ease;
+  }
+  .kpi:hover{transform:translateY(-3px); border-color:var(--stroke)}
+  .kpi::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:2px;
+    background:var(--accent, var(--cyan));
+    opacity:.85;
+  }
+  .kpi .label{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); font-weight:600}
+  .kpi .value{font-size:24px; font-weight:700; margin-top:7px; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+  .kpi .value small{font-size:13px; font-weight:600; color:var(--muted); margin-left:2px}
+  .kpi .delta{font-size:11px; margin-top:6px; font-weight:600; display:flex; align-items:center; gap:4px}
+  .delta.up{color:var(--green)} .delta.down{color:var(--pink)}
+  .kpi .spark{position:absolute; right:10px; bottom:10px; opacity:.9}
+
+  /* ---------- Chart panel ---------- */
+  .chart-panel{
+    flex:1; min-height:0;
+    border-radius:18px;
+    background:var(--glass);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--stroke-soft);
+    padding:16px 18px 12px;
+    display:flex; flex-direction:column;
+  }
+  .chart-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+  .chart-title{font-size:13px; font-weight:700; letter-spacing:.01em}
+  .chart-title span{color:var(--dim); font-weight:500; font-size:11.5px; margin-left:8px}
+  .legend{display:flex; gap:14px}
+  .legend span{font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .dot.a{background:linear-gradient(180deg,var(--cyan),#0e7490)}
+  .dot.b{background:linear-gradient(180deg,var(--violet),#5b21b6)}
+  .chart-body{flex:1; min-height:0; display:flex; align-items:stretch}
+  .chart-body svg{width:100%; height:100%; display:block}
+
+  /* ---------- PR pills ---------- */
+  .pr-row{display:flex; align-items:center; gap:10px}
+  .pr-label{font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:700; flex-shrink:0}
+  .pills{display:flex; gap:9px; overflow:hidden}
+  .pill{
+    display:flex; align-items:center; gap:7px;
+    padding:7px 13px; border-radius:999px;
+    background:var(--glass-strong);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--stroke-soft);
+    font-size:11.5px; font-weight:600; white-space:nowrap;
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .pill:hover{border-color:var(--stroke); transform:translateY(-2px)}
+  .pill .check{color:var(--green); font-size:11px}
+  .pill .num{color:var(--muted); font-weight:500}
+  .pill .time{color:var(--dim); font-weight:500; font-size:10.5px}
+  .pill.more{color:var(--muted); background:transparent; border-style:dashed}
+
+  @media (max-width:940px){
+    .card{width:96vw; height:auto; min-height:650px}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+  <div class="mesh"></div>
+  <div class="grid-overlay"></div>
+
+  <main class="card" role="region" aria-label="Autonomous software engineering agent profile and telemetry">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="avatar-wrap">
+        <div class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="6" width="14" height="12" rx="3"/>
+            <path d="M12 6V3M9 3h6"/>
+            <circle cx="9.5" cy="11" r="1" fill="#e0f2fe" stroke="none"/>
+            <circle cx="14.5" cy="11" r="1" fill="#e0f2fe" stroke="none"/>
+            <path d="M9 14.5h6"/>
+            <path d="M5 10H2M5 14H2M19 10h3M19 14h3"/>
+          </svg>
+        </div>
+        <div class="verified" title="Verified autonomous agent">
+          <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        </div>
+        <div class="status-dot" title="Online — executing tasks"></div>
+      </div>
+
+      <div class="id-block">
+        <div class="name-row">
+          <h1 class="name">Forge-7</h1>
+          <span class="tag">Autonomous SWE Agent</span>
+        </div>
+        <div class="handle">@forge7 · <b>repo:acme-platform</b> · tier: production</div>
+        <p class="bio">Self-directed codebase agent — triages issues, writes patches, runs CI, and opens PRs with full test coverage. Human review required for merge.</p>
+      </div>
+
+      <div class="header-right">
+        <div class="uptime-label">Uptime · 30d</div>
+        <div class="uptime">99.97%</div>
+        <div class="model">core: forge-7b · ctx 256k</div>
+      </div>
+    </header>
+
+    <!-- KPI cards -->
+    <section class="kpis" aria-label="Key performance indicators">
+      <div class="kpi" style="--accent:var(--cyan)">
+        <div class="label">Repo Solve Rate</div>
+        <div class="value">87.4<small>%</small></div>
+        <div class="delta up">▲ 3.2 pts vs last sprint</div>
+        <svg class="spark" width="52" height="22" viewBox="0 0 52 22" fill="none">
+          <path d="M1 17 L9 14 L17 15 L25 10 L33 11 L41 6 L51 3" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="kpi" style="--accent:var(--violet)">
+        <div class="label">Patch Precision</div>
+        <div class="value">94.1<small>%</small></div>
+        <div class="delta up">▲ 1.8 pts vs last sprint</div>
+        <svg class="spark" width="52" height="22" viewBox="0 0 52 22" fill="none">
+          <path d="M1 15 L9 16 L17 12 L25 13 L33 9 L41 10 L51 5" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="kpi" style="--accent:var(--green)">
+        <div class="label">ECE Calibration</div>
+        <div class="value">0.031</div>
+        <div class="delta up">▼ 0.004 (lower is better)</div>
+        <svg class="spark" width="52" height="22" viewBox="0 0 52 22" fill="none">
+          <path d="M1 5 L9 7 L17 6 L25 10 L33 9 L41 13 L51 16" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="kpi" style="--accent:var(--amber)">
+        <div class="label">Active Params</div>
+        <div class="value">7.2<small>B</small></div>
+        <div class="delta down">MoE · 1.1B routed / token</div>
+        <svg class="spark" width="52" height="22" viewBox="0 0 52 22" fill="none">
+          <path d="M1 12 L9 12 L17 12 L25 12 L33 12 L41 12 L51 12" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Chart -->
+    <section class="chart-panel" aria-label="Performance comparison chart">
+      <div class="chart-head">
+        <div class="chart-title">Performance vs. Baseline <span>weekly · last 8 weeks</span></div>
+        <div class="legend">
+          <span><i class="dot a"></i>Forge-7</span>
+          <span><i class="dot b"></i>Human Baseline</span>
+        </div>
+      </div>
+      <div class="chart-body">
+        <svg viewBox="0 0 780 150" preserveAspectRatio="none" role="img" aria-label="Bar and sparkline chart comparing Forge-7 to human baseline">
+          <defs>
+            <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0e7490"/>
+            </linearGradient>
+            <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#4c1d95"/>
+            </linearGradient>
+            <linearGradient id="gLine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+            <linearGradient id="gFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(34,211,238,.28)"/><stop offset="100%" stop-color="rgba(34,211,238,0)"/>
+            </linearGradient>
+          </defs>
+
+          <!-- gridlines -->
+          <g stroke="rgba(255,255,255,.07)" stroke-width="1">
+            <line x1="0" y1="20"  x2="780" y2="20"/>
+            <line x1="0" y1="55"  x2="780" y2="55"/>
+            <line x1="0" y1="90"  x2="780" y2="90"/>
+            <line x1="0" y1="125" x2="780" y2="125"/>
+          </g>
+          <g fill="#6b7488" font-size="9" font-family="Inter,system-ui,sans-serif">
+            <text x="2" y="16">100%</text>
+            <text x="2" y="51">75%</text>
+            <text x="2" y="86">50%</text>
+            <text x="2" y="121">25%</text>
+          </g>
+
+          <!-- bars: 8 weeks, pairs -->
+          <g>
+            <!-- w1 -->
+            <rect x="52"  y="58" width="20" height="67" rx="4" fill="url(#gA)"/>
+            <rect x="76"  y="72" width="20" height="53" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w2 -->
+            <rect x="140" y="50" width="20" height="75" rx="4" fill="url(#gA)"/>
+            <rect x="164" y="70" width="20" height="55" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w3 -->
+            <rect x="228" y="54" width="20" height="71" rx="4" fill="url(#gA)"/>
+            <rect x="252" y="74" width="20" height="51" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w4 -->
+            <rect x="316" y="42" width="20" height="83" rx="4" fill="url(#gA)"/>
+            <rect x="340" y="68" width="20" height="57" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w5 -->
+            <rect x="404" y="46" width="20" height="79" rx="4" fill="url(#gA)"/>
+            <rect x="428" y="71" width="20" height="54" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w6 -->
+            <rect x="492" y="34" width="20" height="91" rx="4" fill="url(#gA)"/>
+            <rect x="516" y="66" width="20" height="59" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w7 -->
+            <rect x="580" y="38" width="20" height="87" rx="4" fill="url(#gA)"/>
+            <rect x="604" y="69" width="20" height="56" rx="4" fill="url(#gB)" opacity=".85"/>
+            <!-- w8 -->
+            <rect x="668" y="26" width="20" height="99" rx="4" fill="url(#gA)"/>
+            <rect x="692" y="64" width="20" height="61" rx="4" fill="url(#gB)" opacity=".85"/>
+          </g>
+
+          <!-- sparkline overlay (rolling solve rate) -->
+          <path d="M62 60 C 120 52, 150 44, 200 48 S 300 34, 350 40 S 470 26, 520 30 S 640 18, 678 22"
+                fill="none" stroke="url(#gLine)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M62 60 C 120 52, 150 44, 200 48 S 300 34, 350 40 S 470 26, 520 30 S 640 18, 678 22 L 678 125 L 62 125 Z"
+                fill="url(#gFill)" opacity=".5"/>
+          <circle cx="678" cy="22" r="4.5" fill="#22d3ee"/>
+          <circle cx="678" cy="22" r="9" fill="none" stroke="rgba(34,211,238,.4)" stroke-width="1.5"/>
+
+          <!-- x labels -->
+          <g fill="#6b7488" font-size="9" font-family="Inter,system-ui,sans-serif" text-anchor="middle">
+            <text x="70"  y="144">W1</text><text x="158" y="144">W2</text>
+            <text x="246" y="144">W3</text><text x="334" y="144">W4</text>
+            <text x="422" y="144">W5</text><text x="510" y="144">W6</text>
+            <text x="598" y="144">W7</text><text x="686" y="144">W8</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Recent PRs -->
+    <footer class="pr-row" aria-label="Recently resolved pull requests">
+      <span class="pr-label">Resolved PRs</span>
+      <div class="pills">
+        <span class="pill"><span class="check">✓</span> #4821 fix: race in queue worker <span class="time">2h</span></span>
+        <span class="pill"><span class="check">✓</span> #4818 feat: retry backoff <span class="time">5h</span></span>
+        <span class="pill"><span class="check">✓</span> #4809 refactor: split billing svc <span class="time">1d</span></span>
+        <span class="pill"><span class="check">✓</span> #4804 test: e2e checkout <span class="time">1d</span></span>
+        <span class="pill more">+12 this week</span>
+      </div>
+    </footer>
+
+  </main>
+</body>
+</html>

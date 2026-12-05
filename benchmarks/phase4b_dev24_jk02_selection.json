@@ -1,0 +1,92 @@
+{
+  "selection_split": "dev24_only_zero_heldout_leakage",
+  "candidates_dev24": {
+    "stage25_2_w100": {
+      "resolved": 14,
+      "total": 24,
+      "pct": 58.33,
+      "non_empty_patches": 17,
+      "patch_precision_pct": 82.35,
+      "by_split": {
+        "dev24": {
+          "resolved": 14,
+          "total": 24,
+          "pct": 58.33
+        }
+      },
+      "by_repo": {
+        "django/django": {
+          "resolved": 7,
+          "total": 14,
+          "pct": 50.0
+        },
+        "sympy/sympy": {
+          "resolved": 7,
+          "total": 10,
+          "pct": 70.0
+        }
+      },
+      "elapsed_sec": 701.88
+    },
+    "stage25_2_jk02_w055": {
+      "resolved": 14,
+      "total": 24,
+      "pct": 58.33,
+      "non_empty_patches": 18,
+      "patch_precision_pct": 77.78,
+      "by_split": {
+        "dev24": {
+          "resolved": 14,
+          "total": 24,
+          "pct": 58.33
+        }
+      },
+      "by_repo": {
+        "django/django": {
+          "resolved": 6,
+          "total": 14,
+          "pct": 42.86
+        },
+        "sympy/sympy": {
+          "resolved": 8,
+          "total": 10,
+          "pct": 80.0
+        }
+      },
+      "elapsed_sec": 775.38
+    }
+  },
+  "winner": {
+    "winner_tag": "stage25_2_w100",
+    "winner_w": 1.0,
+    "winner_model_dir": "/workspace/models/stage25_2_w100_bf16",
+    "winner_dev24_json": "/workspace/rootstar/data/stage25/phase4b_dev24_stage25_2_w100.json",
+    "winner_dev24_metrics": {
+      "resolved": 14,
+      "total": 24,
+      "pct": 58.33,
+      "non_empty_patches": 17,
+      "patch_precision_pct": 82.35,
+      "by_split": {
+        "dev24": {
+          "resolved": 14,
+          "total": 24,
+          "pct": 58.33
+        }
+      },
+      "by_repo": {
+        "django/django": {
+          "resolved": 7,
+          "total": 14,
+          "pct": 50.0
+        },
+        "sympy/sympy": {
+          "resolved": 7,
+          "total": 10,
+          "pct": 70.0
+        }
+      },
+      "elapsed_sec": 701.88
+    }
+  }
+}

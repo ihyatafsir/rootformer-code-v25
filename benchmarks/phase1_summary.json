@@ -1,0 +1,114 @@
+{
+  "swe34_v36_adaptive_k2": {
+    "resolved": 18,
+    "total": 34,
+    "pct": 52.94,
+    "non_empty_patches": 29,
+    "patch_precision_pct": 62.07,
+    "by_split": {
+      "dev24": {
+        "resolved": 12,
+        "total": 24,
+        "pct": 50.0
+      },
+      "heldout10": {
+        "resolved": 6,
+        "total": 10,
+        "pct": 60.0
+      }
+    },
+    "by_repo": {
+      "django/django": {
+        "resolved": 9,
+        "total": 20,
+        "pct": 45.0
+      },
+      "sympy/sympy": {
+        "resolved": 9,
+        "total": 14,
+        "pct": 64.29
+      }
+    },
+    "elapsed_sec": 2145.91
+  },
+  "swe34_v36_k1": {
+    "resolved": 20,
+    "total": 34,
+    "pct": 58.82,
+    "non_empty_patches": 25,
+    "patch_precision_pct": 80.0,
+    "by_split": {
+      "dev24": {
+        "resolved": 13,
+        "total": 24,
+        "pct": 54.17
+      },
+      "heldout10": {
+        "resolved": 7,
+        "total": 10,
+        "pct": 70.0
+      }
+    },
+    "by_repo": {
+      "django/django": {
+        "resolved": 11,
+        "total": 20,
+        "pct": 55.0
+      },
+      "sympy/sympy": {
+        "resolved": 9,
+        "total": 14,
+        "pct": 64.29
+      }
+    },
+    "elapsed_sec": 2145.9
+  },
+  "mcnemar_k2_vs_k1": {
+    "n": 34,
+    "base_passed": 20,
+    "base_pct": 58.82,
+    "new_passed": 18,
+    "new_pct": 52.94,
+    "delta": -2,
+    "delta_pct": -5.88,
+    "new_only_wins": 0,
+    "base_only_wins": 2,
+    "discordant": 2,
+    "both_pass": 18,
+    "both_fail": 14,
+    "mcnemar_p_value": 0.5,
+    "significant_p05": false
+  },
+  "mcnemar_v36_k1_vs_v2_k1": {
+    "n": 34,
+    "base_passed": 16,
+    "base_pct": 47.06,
+    "new_passed": 20,
+    "new_pct": 58.82,
+    "delta": 4,
+    "delta_pct": 11.76,
+    "new_only_wins": 6,
+    "base_only_wins": 2,
+    "discordant": 8,
+    "both_pass": 14,
+    "both_fail": 12,
+    "mcnemar_p_value": 0.289062,
+    "significant_p05": false
+  },
+  "mcnemar_v36_k2_vs_v2_k1": {
+    "n": 34,
+    "base_passed": 16,
+    "base_pct": 47.06,
+    "new_passed": 18,
+    "new_pct": 52.94,
+    "delta": 2,
+    "delta_pct": 5.88,
+    "new_only_wins": 5,
+    "base_only_wins": 3,
+    "discordant": 8,
+    "both_pass": 13,
+    "both_fail": 13,
+    "mcnemar_p_value": 0.726562,
+    "significant_p05": false
+  }
+}

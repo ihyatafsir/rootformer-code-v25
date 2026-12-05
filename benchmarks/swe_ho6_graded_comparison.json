@@ -1,0 +1,86 @@
+{
+  "tasks": [
+    "django__django-14725",
+    "django__django-14771",
+    "django__django-14787",
+    "sympy__sympy-22456",
+    "sympy__sympy-22914",
+    "sympy__sympy-23262"
+  ],
+  "vanilla_qwen38_27b_react": {
+    "resolved": 0,
+    "total": 6,
+    "per_task": {
+      "django__django-14725": false,
+      "django__django-14771": false,
+      "django__django-14787": false,
+      "sympy__sympy-22456": false,
+      "sympy__sympy-22914": false,
+      "sympy__sympy-23262": false
+    }
+  },
+  "ours_base_khalil_v36": {
+    "resolved": 4,
+    "total": 6,
+    "per_task": {
+      "django__django-14725": false,
+      "django__django-14771": true,
+      "django__django-14787": true,
+      "sympy__sympy-22456": true,
+      "sympy__sympy-22914": true,
+      "sympy__sympy-23262": false
+    }
+  },
+  "ours_stage25_2_khalil_v36": {
+    "resolved": 2,
+    "total": 6,
+    "per_task": {
+      "django__django-14725": false,
+      "django__django-14771": false,
+      "django__django-14787": true,
+      "sympy__sympy-22456": false,
+      "sympy__sympy-22914": true,
+      "sympy__sympy-23262": false
+    }
+  },
+  "ours_gh03_istishab": {
+    "resolved": 4,
+    "total": 6,
+    "per_task": {
+      "django__django-14725": false,
+      "django__django-14771": true,
+      "django__django-14787": true,
+      "sympy__sympy-22456": true,
+      "sympy__sympy-22914": true,
+      "sympy__sympy-23262": false
+    }
+  },
+  "qwen4_35b_a3b_react": {
+    "resolved": 3,
+    "total": 6,
+    "non_empty_patches": 3,
+    "elapsed_sec": 703.5,
+    "per_task": {
+      "django__django-14725": false,
+      "django__django-14771": true,
+      "django__django-14787": true,
+      "sympy__sympy-22456": false,
+      "sympy__sympy-22914": true,
+      "sympy__sympy-23262": false
+    }
+  },
+  "qwen4_35b_a3b_plus_khalil_v36": {
+    "resolved": 5,
+    "total": 6,
+    "non_empty_patches": 6,
+    "elapsed_sec": 1176.16,
+    "per_task": {
+      "django__django-14725": false,
+      "django__django-14771": true,
+      "django__django-14787": true,
+      "sympy__sympy-22456": true,
+      "sympy__sympy-22914": true,
+      "sympy__sympy-23262": true
+    }
+  }
+}

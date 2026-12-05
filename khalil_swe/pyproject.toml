@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "khalil-swe"
+version = "3.0.0"
+description = "Zero-slop, model-agnostic autonomous software engineering agent grounded in classical Arabic formal verification gates (AZ-01 Tawaqquf, JW-02 AST Indexing, MB-01 Context Compression, ZH-01 Law/Lawla, JS-05 Anti-Cascade, JK-03 Rollback, GH-06 Arbitration)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+khalil-swe = "khalil_swe.khalil_swe_agent:main"
+
+[tool.setuptools]
+package-dir = {"khalil_swe" = "."}
+packages = ["khalil_swe"]

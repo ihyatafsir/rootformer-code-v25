@@ -1,0 +1,254 @@
+{
+  "winner_selected_on_dev24": "stage25_2_w100",
+  "winner_w": 1.0,
+  "official_base_v36_k1_swe100": {
+    "resolved": 60,
+    "total": 100,
+    "pct": 60.0,
+    "non_empty_patches": 84,
+    "patch_precision_pct": 71.43,
+    "by_split": {
+      "dev24": {
+        "resolved": 13,
+        "total": 24,
+        "pct": 54.17
+      },
+      "heldout10": {
+        "resolved": 7,
+        "total": 10,
+        "pct": 70.0
+      },
+      "heldout_expand66": {
+        "resolved": 40,
+        "total": 66,
+        "pct": 60.61
+      }
+    },
+    "by_repo": {
+      "django/django": {
+        "resolved": 38,
+        "total": 66,
+        "pct": 57.58
+      },
+      "sympy/sympy": {
+        "resolved": 22,
+        "total": 34,
+        "pct": 64.71
+      }
+    },
+    "elapsed_sec": 3790.31
+  },
+  "stage25_2_winner_v36_k1_swe100": {
+    "resolved": 49,
+    "total": 100,
+    "pct": 49.0,
+    "non_empty_patches": 73,
+    "patch_precision_pct": 67.12,
+    "by_split": {
+      "dev24": {
+        "resolved": 14,
+        "total": 24,
+        "pct": 58.33
+      },
+      "heldout10": {
+        "resolved": 3,
+        "total": 10,
+        "pct": 30.0
+      },
+      "heldout_expand66": {
+        "resolved": 32,
+        "total": 66,
+        "pct": 48.48
+      }
+    },
+    "by_repo": {
+      "django/django": {
+        "resolved": 31,
+        "total": 66,
+        "pct": 46.97
+      },
+      "sympy/sympy": {
+        "resolved": 18,
+        "total": 34,
+        "pct": 52.94
+      }
+    },
+    "elapsed_sec": 2503.97
+  },
+  "gh06_dual_base_plus_s25_2_k2_swe100": {
+    "resolved": 60,
+    "total": 100,
+    "pct": 60.0,
+    "non_empty_patches": 90,
+    "patch_precision_pct": 66.67,
+    "by_split": {
+      "dev24": {
+        "resolved": 14,
+        "total": 24,
+        "pct": 58.33
+      },
+      "heldout10": {
+        "resolved": 5,
+        "total": 10,
+        "pct": 50.0
+      },
+      "heldout_expand66": {
+        "resolved": 41,
+        "total": 66,
+        "pct": 62.12
+      }
+    },
+    "by_repo": {
+      "django/django": {
+        "resolved": 37,
+        "total": 66,
+        "pct": 56.06
+      },
+      "sympy/sympy": {
+        "resolved": 23,
+        "total": 34,
+        "pct": 67.65
+      }
+    },
+    "elapsed_sec": 6294.28,
+    "oracle_union_k2": 65,
+    "oracle_union_pct": 65.0,
+    "picked_counts": {
+      "a": 49,
+      "b": 51
+    }
+  },
+  "mcnemar_all100_s25_2_vs_base": {
+    "n": 100,
+    "base_passed": 60,
+    "base_pct": 60.0,
+    "new_passed": 49,
+    "new_pct": 49.0,
+    "delta": -11,
+    "delta_pct": -11.0,
+    "new_only_wins": 5,
+    "base_only_wins": 16,
+    "discordant": 21,
+    "both_pass": 44,
+    "both_fail": 35,
+    "mcnemar_p_value": 0.026604,
+    "significant_p05": true
+  },
+  "mcnemar_heldout76_s25_2_vs_base": {
+    "n": 76,
+    "base_passed": 47,
+    "base_pct": 61.84,
+    "new_passed": 35,
+    "new_pct": 46.05,
+    "delta": -12,
+    "delta_pct": -15.79,
+    "new_only_wins": 3,
+    "base_only_wins": 15,
+    "discordant": 18,
+    "both_pass": 32,
+    "both_fail": 26,
+    "mcnemar_p_value": 0.007538,
+    "significant_p05": true
+  },
+  "mcnemar_all100_gh06_k2_vs_base_k1": {
+    "n": 100,
+    "base_passed": 60,
+    "base_pct": 60.0,
+    "new_passed": 60,
+    "new_pct": 60.0,
+    "delta": 0,
+    "delta_pct": 0.0,
+    "new_only_wins": 3,
+    "base_only_wins": 3,
+    "discordant": 6,
+    "both_pass": 57,
+    "both_fail": 37,
+    "mcnemar_p_value": 1.0,
+    "significant_p05": false
+  },
+  "mcnemar_heldout76_gh06_k2_vs_base_k1": {
+    "n": 76,
+    "base_passed": 47,
+    "base_pct": 61.84,
+    "new_passed": 46,
+    "new_pct": 60.53,
+    "delta": -1,
+    "delta_pct": -1.32,
+    "new_only_wins": 2,
+    "base_only_wins": 3,
+    "discordant": 5,
+    "both_pass": 44,
+    "both_fail": 27,
+    "mcnemar_p_value": 1.0,
+    "significant_p05": false
+  },
+  "official_base_react_k1_swe100": {
+    "resolved": 10,
+    "total": 100,
+    "pct": 10.0,
+    "non_empty_patches": 16,
+    "patch_precision_pct": 62.5,
+    "by_split": {
+      "dev24": {
+        "resolved": 3,
+        "total": 24,
+        "pct": 12.5
+      },
+      "heldout10": {
+        "resolved": 0,
+        "total": 10,
+        "pct": 0.0
+      },
+      "heldout_expand66": {
+        "resolved": 7,
+        "total": 66,
+        "pct": 10.61
+      }
+    },
+    "by_repo": {
+      "django/django": {
+        "resolved": 4,
+        "total": 66,
+        "pct": 6.06
+      },
+      "sympy/sympy": {
+        "resolved": 6,
+        "total": 34,
+        "pct": 17.65
+      }
+    },
+    "elapsed_sec": 547.78
+  },
+  "mcnemar_all100_v36_vs_react": {
+    "n": 100,
+    "base_passed": 10,
+    "base_pct": 10.0,
+    "new_passed": 60,
+    "new_pct": 60.0,
+    "delta": 50,
+    "delta_pct": 50.0,
+    "new_only_wins": 52,
+    "base_only_wins": 2,
+    "discordant": 54,
+    "both_pass": 8,
+    "both_fail": 38,
+    "mcnemar_p_value": 0.0,
+    "significant_p05": true
+  },
+  "mcnemar_all100_s25_2_vs_react": {
+    "n": 100,
+    "base_passed": 10,
+    "base_pct": 10.0,
+    "new_passed": 49,
+    "new_pct": 49.0,
+    "delta": 39,
+    "delta_pct": 39.0,
+    "new_only_wins": 40,
+    "base_only_wins": 1,
+    "discordant": 41,
+    "both_pass": 9,
+    "both_fail": 50,
+    "mcnemar_p_value": 0.0,
+    "significant_p05": true
+  }
+}

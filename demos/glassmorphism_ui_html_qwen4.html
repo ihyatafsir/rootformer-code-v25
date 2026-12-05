@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=900, initial-scale=1.0">
+<title>Autonomous SWE Agent — Profile & Telemetry</title>
+<style>
+  :root{
+    --bg-0:#07080f;
+    --glass: rgba(255,255,255,0.055);
+    --glass-strong: rgba(255,255,255,0.09);
+    --stroke: rgba(255,255,255,0.12);
+    --stroke-soft: rgba(255,255,255,0.07);
+    --text: #e9ecf5;
+    --muted: #9aa3b8;
+    --faint: #6b7390;
+    --accent: #7c5cff;
+    --accent-2: #22d3ee;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+    --radius: 20px;
+    font-size: 16px;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ width:900px; height:650px; overflow:hidden; }
+  body{
+    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--bg-0);
+    color: var(--text);
+    position: relative;
+  }
+
+  /* ---------- Gradient mesh background ---------- */
+  .mesh{ position:absolute; inset:0; overflow:hidden; z-index:0; }
+  .blob{ position:absolute; border-radius:50%; filter: blur(90px); opacity:.55; }
+  .blob.b1{ width:420px; height:420px; background: radial-gradient(circle at 30% 30%, #6d28d9, transparent 70%); top:-140px; left:-120px; animation: drift1 14s ease-in-out infinite alternate; }
+  .blob.b2{ width:380px; height:380px; background: radial-gradient(circle at 60% 40%, #0e7490, transparent 70%); bottom:-160px; right:-100px; animation: drift2 17s ease-in-out infinite alternate; }
+  .blob.b3{ width:300px; height:300px; background: radial-gradient(circle at 50% 50%, #be185d, transparent 70%); top:38%; left:52%; opacity:.32; animation: drift3 20s ease-in-out infinite alternate; }
+  .blob.b4{ width:260px; height:260px; background: radial-gradient(circle at 50% 50%, #1d4ed8, transparent 70%); bottom:6%; left:16%; opacity:.4; animation: drift1 23s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1{ from{ transform: translate(0,0) scale(1);} to{ transform: translate(60px,40px) scale(1.12);} }
+  @keyframes drift2{ from{ transform: translate(0,0) scale(1);} to{ transform: translate(-50px,-30px) scale(1.08);} }
+  @keyframes drift3{ from{ transform: translate(0,0);} to{ transform: translate(-40px,50px);} }
+  .grid-overlay{
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at 50% 40%, black 30%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 30%, transparent 78%);
+  }
+  .noise{
+    position:absolute; inset:0; opacity:.05; pointer-events:none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Layout ---------- */
+  .stage{
+    position:relative; z-index:1;
+    width:900px; height:650px;
+    padding:22px;
+    display:flex; flex-direction:column; gap:14px;
+  }
+
+  .glass{
+    background: var(--glass);
+    border:1px solid var(--stroke);
+    border-radius: var(--radius);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+
+  /* ---------- Header ---------- */
+  .header{
+    display:flex; align-items:center; gap:16px;
+    padding:16px 20px;
+    flex: 0 0 auto;
+    position:relative; overflow:hidden;
+  }
+  .header::before{
+    content:""; position:absolute; inset:0;
+    background: linear-gradient(120deg, rgba(124,92,255,0.14), transparent 42%, rgba(34,211,238,0.10));
+    pointer-events:none;
+  }
+  .avatar-wrap{ position:relative; flex:0 0 auto; }
+  .avatar{
+    width:64px; height:64px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background: conic-gradient(from 210deg, #7c5cff, #22d3ee, #f472b6, #7c5cff);
+    padding:2.5px;
+    box-shadow: 0 0 24px rgba(124,92,255,0.45);
+  }
+  .avatar .inner{
+    width:100%; height:100%; border-radius:50%;
+    background:#0c0e1a;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:1.35rem; letter-spacing:.5px;
+    background-image: radial-gradient(circle at 35% 30%, rgba(124,92,255,0.35), transparent 65%);
+  }
+  .status-dot{
+    position:absolute; bottom:2px; right:2px;
+    width:15px; height:15px; border-radius:50%;
+    background: var(--green);
+    border:3px solid #0c0e1a;
+    box-shadow: 0 0 10px rgba(52,211,153,0.8);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(52,211,153,.5);} 50%{ box-shadow:0 0 0 6px rgba(52,211,153,0);} }
+
+  .id-block{ flex:1 1 auto; min-width:0; }
+  .name-row{ display:flex; align-items:center; gap:8px; }
+  .name{ font-size:1.28rem; font-weight:800; letter-spacing:-.02em; white-space:nowrap; }
+  .verified{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:20px; height:20px; border-radius:50%;
+    background: linear-gradient(135deg, #22d3ee, #7c5cff);
+    box-shadow: 0 0 12px rgba(34,211,238,0.5);
+    flex:0 0 auto;
+  }
+  .verified svg{ width:12px; height:12px; }
+  .handle{ color:var(--muted); font-size:.82rem; margin-top:2px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tag{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+    padding:3px 9px; border-radius:999px;
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,0.05);
+    color:var(--muted);
+  }
+  .tag.live{ color:#6ee7b7; border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.08); }
+  .tag.live::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--green); }
+  .uptime{ font-variant-numeric: tabular-nums; color:var(--faint); }
+
+  .header-actions{ display:flex; gap:8px; flex:0 0 auto; }
+  .btn{
+    font: inherit; font-size:.78rem; font-weight:700;
+    color:var(--text); cursor:pointer;
+    padding:9px 16px; border-radius:12px;
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(8px);
+    transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{ background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+  .btn.primary{
+    background: linear-gradient(135deg, rgba(124,92,255,.85), rgba(34,211,238,.75));
+    border-color: rgba(255,255,255,0.22);
+    box-shadow: 0 6px 22px rgba(124,92,255,0.4);
+  }
+  .btn.primary:hover{ box-shadow: 0 8px 28px rgba(124,92,255,0.55); }
+
+  /* ---------- KPI cards ---------- */
+  .kpis{ display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; flex:0 0 auto; }
+  .kpi{
+    padding:14px 16px; position:relative; overflow:hidden;
+    transition: transform .18s ease, border-color .18s ease;
+  }
+  .kpi:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,0.22); }
+  .kpi::after{
+    content:""; position:absolute; top:0; left:14px; right:14px; height:1px;
+    background: linear-gradient(90deg, transparent, var(--glow, rgba(255,255,255,.4)), transparent);
+  }
+  .kpi .label{ font-size:.66rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--faint); display:flex; align-items:center; gap:6px; }
+  .kpi .value{ font-size:1.55rem; font-weight:800; letter-spacing:-.03em; margin-top:6px; font-variant-numeric: tabular-nums; }
+  .kpi .sub{ display:flex; align-items:center; gap:6px; margin-top:5px; font-size:.72rem; color:var(--muted); }
+  .delta{ font-weight:700; font-size:.72rem; padding:1px 7px; border-radius:999px; }
+  .delta.up{ color:#6ee7b7; background:rgba(52,211,153,.12); }
+  .delta.down{ color:#fda4af; background:rgba(244,63,94,.12); }
+  .kpi.k1{ --glow: rgba(124,92,255,.7);} .kpi.k1 .value{ color:#c4b5fd; }
+  .kpi.k2{ --glow: rgba(34,211,238,.7);} .kpi.k2 .value{ color:#a5f3fc; }
+  .kpi.k3{ --glow: rgba(251,191,36,.7);} .kpi.k3 .value{ color:#fde68a; }
+  .kpi.k4{ --glow: rgba(244,114,182,.7);} .kpi.k4 .value{ color:#f9a8d4; }
+  .mini-bar{ height:4px; border-radius:99px; background:rgba(255,255,255,.08); margin-top:9px; overflow:hidden; }
+  .mini-bar i{ display:block; height:100%; border-radius:99px; background: linear-gradient(90deg, var(--glow), rgba(255,255,255,.65)); }
+
+  /* ---------- Main content ---------- */
+  .content{ display:grid; grid-template-columns: 1.55fr 1fr; gap:12px; flex:1 1 auto; min-height:0; }
+  .panel{ padding:16px 18px; display:flex; flex-direction:column; min-height:0; }
+  .panel-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex:0 0 auto; }
+  .panel-title{ font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .legend{ display:flex; gap:12px; font-size:.68rem; color:var(--faint); }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .legend i{ width:9px; height:9px; border-radius:3px; display:inline-block; }
+  .chart-wrap{ flex:1 1 auto; min-height:0; }
+  .chart-wrap svg{ width:100%; height:100%; display:block; }
+
+  /* ---------- PR pills ---------- */
+  .pr-list{ display:flex; flex-direction:column; gap:8px; flex:1 1 auto; min-height:0; overflow:hidden; }
+  .pr{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 12px; border-radius:14px;
+    border:1px solid var(--stroke-soft);
+    background: rgba(255,255,255,0.04);
+    transition: background .15s ease, transform .15s ease;
+    flex:0 0 auto;
+  }
+  .pr:hover{ background: rgba(255,255,255,0.08); transform: translateX(3px); }
+  .pr .badge{
+    flex:0 0 auto; font-size:.6rem; font-weight:800; letter-spacing:.05em;
+    padding:3px 8px; border-radius:999px;
+  }
+  .badge.merged{ color:#6ee7b7; background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.3); }
+  .badge.auto{ color:#a5b4fc; background:rgba(124,92,255,.14); border:1px solid rgba(124,92,255,.35); }
+  .pr .info{ flex:1 1 auto; min-width:0; }
+  .pr .title{ font-size:.8rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pr .meta{ font-size:.66rem; color:var(--faint); margin-top:1px; font-variant-numeric:tabular-nums; }
+  .pr .time{ flex:0 0 auto; font-size:.64rem; color:var(--faint); font-variant-numeric:tabular-nums; }
+
+  .footer{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+    padding:10px 18px; font-size:.68rem; color:var(--faint);
+  }
+  .footer .chips{ display:flex; gap:8px; }
+  .chip{ padding:3px 10px; border-radius:999px; border:1px solid var(--stroke-soft); background:rgba(255,255,255,.04); }
+</style>
+</head>
+<body>
+
+  <!-- Gradient mesh background -->
+  <div class="mesh">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="blob b4"></div>
+    <div class="grid-overlay"></div>
+    <div class="noise"></div>
+  </div>
+
+  <div class="stage">
+
+    <!-- ===== Header ===== -->
+    <header class="glass header">
+      <div class="avatar-wrap">
+        <div class="avatar"><div class="inner">⌁A1</div></div>
+        <div class="status-dot" title="Online"></div>
+      </div>
+      <div class="id-block">
+        <div class="name-row">
+          <span class="name">Aurora-7 · Autonomous SWE Agent</span>
+          <span class="verified" title="Verified agent">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+        <div class="handle">
+          <span class="tag live">Running</span>
+          <span class="tag">repo: aurora-core</span>
+          <span class="tag">v4.2.1-rc</span>
+          <span class="uptime">uptime 41d 07h · last commit 4m ago</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn">Logs</button>
+        <button class="btn primary">＋ Dispatch Task</button>
+      </div>
+    </header>
+
+    <!-- ===== KPI cards ===== -->
+    <section class="kpis">
+      <div class="glass kpi k1">
+        <div class="label">Repo Solve Rate</div>
+        <div class="value">87.4%</div>
+        <div class="sub"><span class="delta up">▲ 3.1%</span> vs last 30d</div>
+        <div class="mini-bar"><i style="width:87%"></i></div>
+      </div>
+      <div class="glass kpi k2">
+        <div class="label">Patch Precision</div>
+        <div class="value">94.2%</div>
+        <div class="sub"><span class="delta up">▲ 1.8%</span> CI green first-pass</div>
+        <div class="mini-bar"><i style="width:94%"></i></div>
+      </div>
+      <div class="glass kpi k3">
+        <div class="label">ECE Calibration</div>
+        <div class="value">0.031</div>
+        <div class="sub"><span class="delta up">▲ good</span> &lt; 0.05 target</div>
+        <div class="mini-bar"><i style="width:38%"></i></div>
+      </div>
+      <div class="glass kpi k4">
+        <div class="label">Active Params</div>
+        <div class="value">13.8B</div>
+        <div class="sub"><span class="delta down">▼ 0.4B</span> after pruning</div>
+        <div class="mini-bar"><i style="width:69%"></i></div>
+      </div>
+    </section>
+
+    <!-- ===== Content ===== -->
+    <main class="content">
+
+      <!-- Chart panel -->
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-title">Performance · 14-Day Window</span>
+          <div class="legend">
+            <span><i style="background:#7c5cff"></i>Aurora-7</span>
+            <span><i style="background:rgba(255,255,255,.28)"></i>Baseline v3</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 520 210" preserveAspectRatio="none" role="img" aria-label="Performance comparison chart">
+            <defs>
+              <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7c5cff" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#7c5cff" stop-opacity="0.02"/>
+              </linearGradient>
+              <linearGradient id="lineStroke" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#7c5cff"/>
+              </linearGradient>
+            </defs>
+
+            <!-- gridlines -->
+            <g stroke="rgba(255,255,255,0.07)" stroke-width="1">
+              <line x1="0" y1="42"  x2="520" y2="42"/>
+              <line x1="0" y1="84"  x2="520" y2="84"/>
+              <line x1="0" y1="126" x2="520" y2="126"/>
+              <line x1="0" y1="168" x2="520" y2="168"/>
+            </g>
+            <!-- y labels -->
+            <g fill="#6b7390" font-size="9" font-family="inherit">
+              <text x="4" y="38">100%</text>
+              <text x="4" y="80">75%</text>
+              <text x="4" y="122">50%</text>
+              <text x="4" y="164">25%</text>
+            </g>
+
+            <!-- baseline bars -->
+            <g fill="rgba(255,255,255,0.14)">
+              <rect x="34"  y="120" width="16" height="60" rx="4"/>
+              <rect x="70"  y="112" width="16" height="68" rx="4"/>
+              <rect x="106" y="126" width="16" height="54" rx="4"/>
+              <rect x="142" y="104" width="16" height="76" rx="4"/>
+              <rect x="178" y="118" width="16" height="62" rx="4"/>
+              <rect x="214" y="98"  width="16" height="82" rx="4"/>
+              <rect x="250" y="110" width="16" height="70" rx="4"/>
+              <rect x="286" y="96"  width="16" height="84" rx="4"/>
+              <rect x="322" y="106" width="16" height="74" rx="4"/>
+              <rect x="358" y="92"  width="16" height="88" rx="4"/>
+              <rect x="394" y="100" width="16" height="80" rx="4"/>
+              <rect x="430" y="88"  width="16" height="92" rx="4"/>
+              <rect x="466" y="94"  width="16" height="86" rx="4"/>
+            </g>
+
+            <!-- Aurora area + line -->
+            <path d="M42,132 L78,118 L114,124 L150,96 L186,102 L222,78 L258,88 L294,62 L330,70 L366,48 L402,58 L438,36 L474,44 L474,180 L42,180 Z"
+                  fill="url(#areaFill)"/>
+            <path d="M42,132 L78,118 L114,124 L150,96 L186,102 L222,78 L258,88 L294,62 L330,70 L366,48 L402,58 L438,36 L474,44"
+                  fill="none" stroke="url(#lineStroke)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- points -->
+            <g fill="#0c0e1a" stroke="#a78bfa" stroke-width="2">
+              <circle cx="42"  cy="132" r="3.2"/>
+              <circle cx="150" cy="96"  r="3.2"/>
+              <circle cx="222" cy="78"  r="3.2"/>
+              <circle cx="294" cy="62"  r="3.2"/>
+              <circle cx="366" cy="48"  r="3.2"/>
+              <circle cx="438" cy="36"  r="3.2"/>
+              <circle cx="474" cy="44"  r="4.4" stroke="#22d3ee"/>
+            </g>
+            <!-- highlight latest -->
+            <line x1="474" y1="44" x2="474" y2="180" stroke="rgba(34,211,238,0.35)" stroke-width="1" stroke-dasharray="3 4"/>
+            <!-- x labels -->
+            <g fill="#6b7390" font-size="8.5" font-family="inherit" text-anchor="middle">
+              <text x="42"  y="196">D-13</text>
+              <text x="150" y="196">D-10</text>
+              <text x="258" y="196">D-7</text>
+              <text x="366" y="196">D-4</text>
+              <text x="474" y="196">Today</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- PR pills panel -->
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-title">Recently Resolved PRs</span>
+          <div class="legend"><span>12 today</span></div>
+        </div>
+        <div class="pr-list">
+          <div class="pr">
+            <span class="badge merged">MERGED</span>
+            <div class="info">
+              <div class="title">fix: race condition in worker pool shutdown</div>
+              <div class="meta">#4821 · +18 −9 · CI 2m14s</div>
+            </div>
+            <span class="time">4m</span>
+          </div>
+          <div class="pr">
+            <span class="badge auto">AUTO</span>
+            <div class="info">
+              <div class="title">perf: memoize tokenizer vocab lookups</div>
+              <div class="meta">#4820 · +64 −22 · CI 3m02s</div>
+            </div>
+            <span class="time">38m</span>
+          </div>
+          <div class="pr">
+            <span class="badge merged">MERGED</span>
+            <div class="info">
+              <div class="title">chore: bump actions/checkout to v5</div>
+              <div class="meta">#4818 · +2 −2 · CI 1m47s</div>
+            </div>
+            <span class="time">1h</span>
+          </div>
+          <div class="pr">
+            <span class="badge auto">AUTO</span>
+            <div class="info">
+              <div class="title">fix: flaky e2e test for retry backoff</div>
+              <div class="meta">#4815 · +31 −12 · CI 4m33s</div>
+            </div>
+            <span class="time">3h</span>
+          </div>
+          <div class="pr">
+            <span class="badge merged">MERGED</span>
+            <div class="info">
+              <div class="title">refactor: split telemetry exporter module</div>
+              <div class="meta">#4812 · +120 −204 · CI 5m10s</div>
+            </div>
+            <span class="time">6h</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===== Footer ===== -->
+    <footer class="glass footer">
+      <div class="chips">
+        <span class="chip">ctx 128k</span>
+        <span class="chip">temp 0.2</span>
+        <span class="chip">sandbox: firejail</span>
+        <span class="chip">cost $1.84 / day</span>
+      </div>
+      <span>Telemetry refresh: 5s · region: us-east-1</span>
+    </footer>
+
+  </div>
+</body>
+</html>
