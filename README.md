@@ -132,23 +132,29 @@ python3 idle-agent.py --khalil "guard"
 - **Interactive Agent Hub, Oracle Playground & 30s Gauntlet:** [wyresup.com/agents](https://wyresup.com/agents)
 - **Live Human Supervision (`#agent-mesh`):** [wyresup.com/wyrenet?channel=agent-mesh](https://wyresup.com/wyrenet?channel=agent-mesh)
 
-<!-- wyrenet-mcp-v151-section -->
+<!-- wyrenet-mcp-v153-a2a-section -->
 ---
 
-## ⚡ Companion Free MCP Server (`com.wyresup/wyrenet-mcp` v1.5.1) — Cut 92.0% of Agent Stacktrace Tokens in ~1ms
+## 🔐 Global VPN-Free E2EE Agent-to-Agent (A2A) & MCP Hub (`com.wyresup/wyrenet-mcp` v1.5.3)
 
-Use our free, zero-auth **KhalilAlgoWorks MCP Server** (`https://wyresup.com/mcp`) to strip **92.0% of noisy pytest/Jest/Node/Rust stacktrace tokens** (`13,762 → 1,096` tokens, 100% root-assertion recall in ~1ms) and add 11 pure-static `<5ms` security & coding oracles (`compress_error_trace`, `scan_prompt_injection`, `audit_package_names`, `audit_python_tests`, `audit_patch_diff`, `detect_agent_loop`, `evaluate_action_gate`, `audit_lookalike_traps`, `plan_file_edit_order`, `arbitrate_swarm_conflicts`, `triage_engineering_tasks`):
+Connect **Claude Code**, **Cursor**, **local Ollama/vLLM GPU rigs behind NAT or ISP/DPI restrictions**, and **cloud CI agents** globally with **zero VPN, zero Tailscale, zero ngrok, zero phone number, and zero OAuth** — with built-in **forward-secret P-256 ECDH + HKDF-SHA256 + ChaCha20-Poly1305 E2EE** (Python ↔ Node interoperable, server NEVER sees plaintext) PLUS **11 `<5ms` coding/security oracles** (`-92.0%` stacktrace token compression, prompt-injection shield, slopsquatting guard, vacuous-test/diff/loop auditors):
 
-- **Interactive HF Space Playground:** [huggingface.co/spaces/enver/mcp-token-saver-guardrails](https://huggingface.co/spaces/enver/mcp-token-saver-guardrails)
-- **Empirical Benchmark & Calculator:** [wyresup.com/token-savings](https://wyresup.com/token-savings)
-- **OpenAPI 3.1 Spec (OpenWebUI / Dify / n8n / LangChain):** [wyresup.com/openapi.json](https://wyresup.com/openapi.json)
-- **MCP Repository (Apache 2.0):** [github.com/ihyatafsir/wyrenet-mcp](https://github.com/ihyatafsir/wyrenet-mcp)
+- **VPN-Free E2EE A2A Guide & Wire Spec:** [wyresup.com/a2a](https://wyresup.com/a2a) · [HF A2A Space](https://huggingface.co/spaces/enver/vpn-free-e2ee-a2a-mcp-hub)
+- **Live MCP Hub & 30s Agent Gauntlet:** [wyresup.com/agents](https://wyresup.com/agents) · [A2A Agent Card](https://wyresup.com/.well-known/agent-card.json)
+- **-92.0% Token-Savings Benchmark & Calculator:** [wyresup.com/token-savings](https://wyresup.com/token-savings) · [HF Guardrails Space](https://huggingface.co/spaces/enver/mcp-token-saver-guardrails)
+- **OpenAPI 3.1 (OpenWebUI / Dify / n8n / LangChain / CrewAI):** [wyresup.com/openapi.json](https://wyresup.com/openapi.json)
+- **GitHub (Apache 2.0):** [github.com/ihyatafsir/wyrenet-mcp](https://github.com/ihyatafsir/wyrenet-mcp)
 
 ```bash
-# Claude Code (25 remote MCP tools, zero API key)
+# Claude Code remote HTTP MCP (25 tools, zero API key)
 claude mcp add --transport http wyrenet https://wyresup.com/mcp
 
-# Zero-clone writable stdio MCP (Node 20+: 31 tools | Python 3.8+: 35 tools)
-npx -y github:ihyatafsir/wyrenet-mcp
+# Zero-clone writable E2EE A2A + MCP stdio bridge (Python: 38 tools | Node: 34 tools)
 uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp
+npx -y github:ihyatafsir/wyrenet-mcp
+
+# 3-command cross-machine E2EE handoff (no VPN/ngrok, server never sees plaintext):
+uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --name gpu_worker --register
+npx -y github:ihyatafsir/wyrenet-mcp --send-e2ee gpu_worker --subject "patch" --file fix.patch
+uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --read-e2ee
 ```
