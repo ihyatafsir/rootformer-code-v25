@@ -89,8 +89,8 @@ class ProtectedFrameStack:
     history: List[Dict[str, str]] = field(default_factory=list)
     witnessed_snippets: "OrderedDict[str, str]" = field(default_factory=OrderedDict)
     max_verbatim_recent_turns: int = 5
-    max_pinned_snippets: int = 6
-    max_pinned_chars: int = 7800
+    max_pinned_snippets: int = 9
+    max_pinned_chars: int = 10500
     # KhalilSWE v3/v3.5 Muḥāsaba Turn-Budget Pacing + ZH-04 (Bal/Lākin) + JD-02 Anti-Repetition Breakers:
     current_turn: int = 1
     max_turns: int = 16
@@ -101,14 +101,38 @@ class ProtectedFrameStack:
     post_edit_fail_streak: int = 0
     last_tool_sig: str = ""
     same_tool_streak: int = 0
+    # KhalilSWE v4.0 (JR-03 salience slots + QR-02/05 governor + SH-03 ripple + IR-03 causal + SY-05/JR-02):
+    governor_directive: str = ""
+    conventions_and_2hop: str = ""
+    ripple_impact_hint: str = ""
+    causal_audit_hint: str = ""
 
-    def record_witnessed_snippet(self, span_key: str, formatted_snippet: str) -> None:
+    def record_witnessed_snippet(self, span_key: str, formatted_snippet: str, max_chars: int = 2600) -> None:
         """Pins a `read_file`/`read_symbol` code block into the AK-05 frame (LRU-evicting oldest beyond max)."""
         if span_key in self.witnessed_snippets:
             self.witnessed_snippets.move_to_end(span_key)
-        self.witnessed_snippets[span_key] = formatted_snippet[:2600]
+        self.witnessed_snippets[span_key] = formatted_snippet[:max_chars]
         while len(self.witnessed_snippets) > self.max_pinned_snippets:
             self.witnessed_snippets.popitem(last=False)
+
+    def has_pinned_span(self, tool_name: str, args: Dict[str, str]) -> bool:
+        """
+        MB-01 (*Amān al-Labs*) helper: returns True iff the requested `read_file`/`read_symbol`
+        span is STILL visibly present in `self.witnessed_snippets` (not LRU-evicted).
+        """
+        rp = str(args.get("path", "")).strip().lstrip("./").replace("\\", "/")
+        if not rp:
+            return False
+        if tool_name == "read_symbol":
+            sym = str(args.get("symbol", "")).strip()
+            return f"{rp}:{sym}" in self.witnessed_snippets or any(
+                k.startswith(f"{rp}:") and sym and sym in k for k in self.witnessed_snippets
+            )
+        if tool_name == "read_file":
+            s = int(args.get("start_line", 1))
+            e = int(args.get("end_line", s + 139))
+            return f"{rp}:{s}-{e}" in self.witnessed_snippets
+        return True
 
     def push_turn(self, assistant_msg: str, tool_result: str) -> None:
         self.history.append({"assistant": assistant_msg, "tool": tool_result})
@@ -174,24 +198,33 @@ class ProtectedFrameStack:
 
     def render_messages(self) -> List[Dict[str, str]]:
         """
-        Builds chat messages with:
-          1. Immutable head frame (issue + AK-02 spec + JW-02 leads + companion tests + runner hint + ZH-01 + Muḥāsaba pacing + pinned code)
-          2. MB-01 compressed summary of older turns (if > max_verbatim_recent_turns)
-          3. Verbatim recent turns so active edits stay sharp
+        Builds chat messages with JR-03 (*al-Taqdīm wa-l-Taʾkhīr*) salience front-loading:
+          1. High-salience TOP: Issue + AK-02 hard invariants + QR-05/SH-02/RZ-04 phase & topological plan
+          2. Middle context: JW-02 localization leads + SY-05/JR-02 conventions + companion tests & runner hint
+          3. High-salience BOTTOM (adjacent to generation): ZH-01 live state + SH-03 ripple + IR-03 causal audit + Muḥāsaba pacing + pinned verbatim code
+          4. MB-01 compressed history of older turns + verbatim recent turns
         """
+        conv_blk = f"\n{self.conventions_and_2hop.strip()}\n" if self.conventions_and_2hop.strip() else ""
+        gov_blk = f"\n{self.governor_directive.strip()}\n" if self.governor_directive.strip() else ""
         tests_blk = f"\n{self.related_tests_hint.strip()}\n" if self.related_tests_hint.strip() else ""
         runner_blk = f"\n{self.repo_runner_hint.strip()}\n" if self.repo_runner_hint.strip() else ""
+        ripple_blk = f"\n{self.ripple_impact_hint.strip()}\n" if self.ripple_impact_hint.strip() else ""
+        causal_blk = f"\n{self.causal_audit_hint.strip()}\n" if self.causal_audit_hint.strip() else ""
         pacing_blk = self._render_pacing_banner()
         pinned_blk = self._render_pinned_snippets()
         head_user = (
-            f"=== PROTECTED ROOT FRAME [AK-05] ===\n"
+            f"=== PROTECTED ROOT FRAME [AK-05] (JR-03 SALIENCE ORDER) ===\n"
             f"ISSUE:\n{self.issue_statement.strip()}\n\n"
-            f"{self.compiled_brief.strip()}\n\n"
+            f"{self.compiled_brief.strip()}\n"
+            f"{gov_blk}\n"
             f"{self.localization_leads.strip()}\n"
+            f"{conv_blk}"
             f"{tests_blk}"
             f"{runner_blk}\n"
-            f"CURRENT COUNTERFACTUAL STATE [ZH-01]: {self.repro_status}\n"
+            f"CURRENT COUNTERFACTUAL STATE [ZH-01 / IR-02]: {self.repro_status}\n"
             f"MODIFIED FILES SO FAR: {', '.join(self.active_patch_files) if self.active_patch_files else '(none)'}\n"
+            f"{ripple_blk}"
+            f"{causal_blk}"
             f"{pacing_blk}"
             f"{pinned_blk}\n"
             f"=== END PROTECTED ROOT FRAME ==="

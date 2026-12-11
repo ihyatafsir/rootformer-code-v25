@@ -82,13 +82,15 @@ class ZajjajiCounterfactualDebugger:
         self.witness = witness
         self.python_exe = python_exe
         self.extra_env = dict(extra_env or {})
-        # JS-05 state: tracks files modified since last test execution
+        # JS-05 state: tracks files & exact edited line spans modified since last test execution
         self.unverified_edits_by_file: Dict[str, int] = {}
-        # ZH-01 state: tracks reproducer script / failing repo test + baseline failing state
+        self.unverified_spans_by_file: Dict[str, List[Tuple[int, int]]] = {}
+        #ZH-01 state: tracks reproducer script / failing repo test + baseline failing state
         self.repro_script_path: Optional[Path] = None
         self.repro_confirmed_failing: bool = False
         self.repro_now_passing: bool = False
         self.repro_attempts: int = 0
+        self.consecutive_repro_failures: int = 0
         self.failing_baseline_commands: List[str] = []
         # JK-03 monotonic baseline: test commands that have previously passed
         self.locked_passing_commands: List[str] = []
@@ -235,6 +237,7 @@ class ZajjajiCounterfactualDebugger:
 
         self.witness.record_command("_khalil_repro.py")
         self.unverified_edits_by_file.clear()
+        self.unverified_spans_by_file.clear()
 
         is_setup_crash = any(
             err in out
@@ -243,19 +246,32 @@ class ZajjajiCounterfactualDebugger:
 
         if rc != 0 and not is_setup_crash and not self.repro_confirmed_failing and not self.active_modified_files():
             self.repro_confirmed_failing = True
+            self.consecutive_repro_failures = 0
             status = "LAWLA_CONFIRMED_BUG_REPRODUCED (exit!=0 on unmodified base)"
-        elif rc == 0 and self.repro_confirmed_failing and self.active_modified_files():
+        elif rc == 0 and self.active_modified_files():
             self.repro_now_passing = True
-            status = "LAW_CONFIRMED_FIX_FLIPPED_FAIL_TO_PASS (exit==0 after patch!)"
+            self.consecutive_repro_failures = 0
+            if self.repro_confirmed_failing:
+                status = "LAW_CONFIRMED_FIX_FLIPPED_FAIL_TO_PASS (exit==0 after patch!)"
+            else:
+                status = "REPRO_PASSED_POST_PATCH (exit==0 on active patch!)"
         elif rc == 0:
+            self.consecutive_repro_failures = 0
             status = "REPRO_PASSED (exit==0)"
         else:
+            self.consecutive_repro_failures += 1
             status = f"REPRO_FAILED (exit=={rc})"
             if is_setup_crash and self.is_django_repo:
                 status += (
                     " — HINT: Standalone script hit Django app/DB setup error! "
                     "Use `run_tests` with `python3 tests/runtests.py <app_label> --parallel=1` instead, "
                     "or proceed directly to `apply_edit` on the read file + `run_tests`!"
+                )
+            elif self.consecutive_repro_failures >= 2 and self.active_modified_files():
+                status += (
+                    f" — [QR-02 / RZ-01 REPRO LOOP GUARD (streak={self.consecutive_repro_failures})]: "
+                    "Stop fighting standalone reproducer imports/assertions! Verify your patch with `run_tests` "
+                    "on the repository's real test suite, OR inspect the failing code & refine `apply_edit`."
                 )
             elif self.repro_attempts >= 2 and not self.active_modified_files():
                 status += " — Proceed to `apply_edit` on the localized bug and verify with `run_tests`!"
@@ -270,6 +286,8 @@ class ZajjajiCounterfactualDebugger:
         rc, out = self._run_shell(norm_cmd, timeout=timeout)
         self.witness.record_command(norm_cmd)
         self.unverified_edits_by_file.clear()
+        self.unverified_spans_by_file.clear()
+        self.consecutive_repro_failures = 0
 
         modified = bool(self.active_modified_files())
         if rc != 0 and not modified:
@@ -290,9 +308,27 @@ class ZajjajiCounterfactualDebugger:
 
     def revert_file(self, rel_path: str) -> str:
         rp = rel_path.strip().lstrip("./").replace("\\", "/")
-        subprocess.run(["git", "checkout", "--", rp], cwd=str(self.repo_root), capture_output=True)
+        in_head = subprocess.run(
+            ["git", "cat-file", "-e", f"HEAD:{rp}"],
+            cwd=str(self.repo_root),
+            capture_output=True,
+        ).returncode == 0
+        if in_head:
+            subprocess.run(["git", "checkout", "--", rp], cwd=str(self.repo_root), capture_output=True)
+            msg = f"Reverted `{rp}` to clean base commit."
+        else:
+            subprocess.run(["git", "reset", "-q", "--", rp], cwd=str(self.repo_root), capture_output=True)
+            full = (self.repo_root / rp).resolve()
+            try:
+                full.relative_to(self.repo_root)
+                if full.is_file():
+                    full.unlink()
+            except ValueError:
+                pass
+            msg = f"Removed newly created file `{rp}` from working tree."
         self.unverified_edits_by_file.pop(rp, None)
-        return f"Reverted `{rp}` to clean base commit."
+        self.unverified_spans_by_file.pop(rp, None)
+        return msg
 
     def apply_guarded_edit(
         self,
@@ -310,19 +346,7 @@ class ZajjajiCounterfactualDebugger:
         """
         rp = rel_path.strip().lstrip("./").replace("\\", "/")
 
-        # Guard 1: JS-05 Anti-Cascaded Mutation Guard
-        if enforce_js05 and self.unverified_edits_by_file.get(rp, 0) >= 1:
-            return EditTransactionResult(
-                applied=False,
-                rolled_back=False,
-                status="JS05_ANTI_CASCADE_BLOCK",
-                message=(
-                    f"ANTI-CASCADE [JS-05]: You already edited `{rp}` without running a test or reproducer! "
-                    f"Run `run_tests` or `run_reproducer` to verify your previous edit before stacking another mutation on `{rp}`."
-                ),
-            )
-
-        # Guard 2: AZ-01 + AZ-03 Tawaqquf & AST Pre-Check
+        # Guard 1: AZ-01 + AZ-03 Tawaqquf & AST Pre-Check (run first so we know exact target line span!)
         wchk: WitnessCheckResult = self.witness.verify_edit_precondition(rp, old_text, new_text)
         if not wchk.allowed:
             return EditTransactionResult(
@@ -334,10 +358,36 @@ class ZajjajiCounterfactualDebugger:
 
         full = self.repo_root / rp
         prev_content = full.read_text(encoding="utf-8", errors="replace")
+        pos_idx = prev_content.index(old_text)
+        span_start = prev_content[:pos_idx].count("\n") + 1
+        span_end = span_start + old_text.count("\n")
+
+        # Guard 2: Span-Aware JS-05 Anti-Cascaded Mutation Guard (*Manʿ Tawālī Iʿlālayn*):
+        # Blocks overlapping unverified edits to the SAME/NEARBY lines (<=10 lines apart) OR >2 total
+        # unverified hunks in the same file, while cleanly permitting a 2-hunk edit (e.g. import/helper + caller)!
+        if enforce_js05 and self.unverified_edits_by_file.get(rp, 0) >= 1:
+            prev_spans = self.unverified_spans_by_file.get(rp, [])
+            overlaps_near = any(
+                (span_start <= pe + 10 and span_end >= ps - 10) for ps, pe in prev_spans
+            )
+            if overlaps_near or self.unverified_edits_by_file.get(rp, 0) >= 2:
+                return EditTransactionResult(
+                    applied=False,
+                    rolled_back=False,
+                    status="JS05_ANTI_CASCADE_BLOCK",
+                    message=(
+                        f"ANTI-CASCADE [JS-05]: You already edited overlapping lines in `{rp}` without running a test or reproducer! "
+                        f"Run `run_tests` or `run_reproducer` to verify your previous edit before stacking another mutation on `{rp}`."
+                    ),
+                )
+
         self._last_snapshot[rp] = prev_content
         updated = prev_content.replace(old_text, new_text, 1)
         full.write_text(updated, encoding="utf-8")
         self.unverified_edits_by_file[rp] = self.unverified_edits_by_file.get(rp, 0) + 1
+        self.unverified_spans_by_file.setdefault(rp, []).append((span_start, span_end))
+        self.consecutive_repro_failures = 0
+        self.repro_now_passing = False
 
         # Guard 3: JK-03 Goal-Monotonicity Check against previously locked passing tests
         if auto_check_locked_tests and self.locked_passing_commands:
@@ -356,6 +406,7 @@ class ZajjajiCounterfactualDebugger:
                         ),
                     )
             self.unverified_edits_by_file.clear()
+            self.unverified_spans_by_file.clear()
 
         diff_txt = self.get_clean_git_diff()
         return EditTransactionResult(
@@ -369,6 +420,7 @@ class ZajjajiCounterfactualDebugger:
     def rollback_all(self) -> None:
         subprocess.run(["git", "checkout", "--", "."], cwd=str(self.repo_root), capture_output=True)
         self.unverified_edits_by_file.clear()
+        self.unverified_spans_by_file.clear()
         self.repro_now_passing = False
 
     def active_modified_files(self) -> List[str]:

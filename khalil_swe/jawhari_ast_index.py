@@ -688,10 +688,17 @@ class JawhariASTIndex:
         scored.sort(key=lambda x: (-x[0], x[1].lineno))
         return [r for _, r in scored[:limit]]
 
-    def find_callers(self, symbol: str, exclude_file: str = "", limit: int = 16) -> List[Tuple[str, int, str]]:
+    def find_callers(
+        self,
+        symbol: str,
+        exclude_file: str = "",
+        limit: int = 16,
+        strict_exclude: bool = False,
+    ) -> List[Tuple[str, int, str]]:
         """
         Fast git-grep caller lookup across the repository (non-test callers first, plus up to 4 test usages).
         Excludes `def <symbol>` / `class <symbol>` definition headers.
+        When `strict_exclude=True`, `exclude_file` is always omitted from results.
         """
         leaf = symbol.strip().rstrip("()").split(".")[-1]
         if len(leaf) < 2:
@@ -724,12 +731,12 @@ class JawhariASTIndex:
             parts = raw.split(":", 2)
             if len(parts) < 3:
                 continue
-            fp, ln_s, code = parts[0], parts[1], parts[2].strip()
+            fp, ln_s, code = parts[0].lstrip("./").replace("\\", "/"), parts[1], parts[2].strip()
             if not ln_s.isdigit():
                 continue
             if def_re.match(code):
                 continue
-            if ex_norm and fp == ex_norm and len(src_hits) >= 4:
+            if ex_norm and fp == ex_norm and (strict_exclude or len(src_hits) >= 4):
                 continue
             item = (fp, int(ln_s), code[:140])
             if self._is_test_path(fp):

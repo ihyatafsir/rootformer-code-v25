@@ -194,7 +194,8 @@ def _normalize_repo_path(p: str) -> str:
 
 def compile_issue_spec(problem_statement: str) -> CompiledSpec:
     """Deterministically compiles a natural-language GitHub issue via AK-02 + FS-01 + FS-03."""
-    text = problem_statement or ""
+    # Strip hidden HTML comments before symbol/constraint extraction so covert comment payloads cannot poison localization.
+    text = re.sub(r"<!--[\s\S]{0,4000}?-->", " ", problem_statement or "")
     low = text.lower()
 
     # 1. FS-01 Speech-Act Classification
